@@ -27,4 +27,9 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly)
     float InitialSpeed = 5.0f;
 
+    UPROPERTY(EditAnywhere, BlueprintReadOnly)
+    float GravityScale;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly)
+    float Bounciness;
 };

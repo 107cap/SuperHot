@@ -31,8 +31,9 @@ AProjectile::AProjectile()
         ProjectileMovementComponent->MaxSpeed = 3000.0f;
         ProjectileMovementComponent->bRotationFollowsVelocity = true;
         ProjectileMovementComponent->bShouldBounce = true;
-        ProjectileMovementComponent->Bounciness = 0.3f;
+        ProjectileMovementComponent->Bounciness = 0.0f;
         ProjectileMovementComponent->ProjectileGravityScale = 0.0f;
+
     }
 
     if (!ProjectileMeshComponent)
@@ -42,7 +43,10 @@ AProjectile::AProjectile()
         if (Mesh.Succeeded())
         {
             ProjectileMeshComponent->SetStaticMesh(Mesh.Object);
+            ProjectileMeshComponent->SetRelativeScale3D(FVector(0.1f, 0.1f, 0.1f));
         }
+
+        ProjectileMeshComponent->SetupAttachment(RootComponent);
     }
 }
 
@@ -56,6 +60,11 @@ void AProjectile::SetProjectileStat(UProjectileData* Stat)
 {
     ProjectileMovementComponent->InitialSpeed = Stat->InitialSpeed;
     ProjectileMovementComponent->MaxSpeed = Stat->MaxSpeed;
+    // .GetSafeNormal() -> 이동 벡터 방향(normalize), 
+    ProjectileMovementComponent->Velocity = ProjectileMovementComponent->Velocity.GetSafeNormal() * Stat->InitialSpeed; // 실제 이동속도 변경
+
+    ProjectileMovementComponent->ProjectileGravityScale = Stat->GravityScale;
+    ProjectileMovementComponent->Bounciness = Stat->Bounciness;
     Damage = Stat->Damage;
     LifeTime = Stat->LifeTime;
 }
