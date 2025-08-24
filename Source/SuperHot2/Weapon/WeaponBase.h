@@ -48,21 +48,21 @@ protected:
 
 	//SkeletalMesh
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", Meta = (AllowPrivateAccess = "true")) // meta = private여도 에디터, 블루프린트에서 접근o(리플렉션)
-	USkeletalMeshComponent* WeaponMesh;
+	USkeletalMeshComponent* WeaponMesh; // 컴포넌트
 
 	// Weapon
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon Info")
 	EWeaponType WeaponType;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon Info")
-	USkeletalMesh* DefaultWeaponMesh;
+	USkeletalMesh* DefaultWeaponMesh; // 실제 쓰는 sm
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon Info", Meta = (AllowPrivateAccess = "true"))
 	UProjectileData* ProjectileData;
 
 	// Projectile Class - 스폰할 발사체 클래스
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon Info", Meta = (AllowPrivateAccess = "true"))
-	TSubclassOf<class AProjectile> ProjectileClass;
+	TSubclassOf<class AProjectile> ProjectileClass; // 사용할 projectile
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
 	uint8 canShooting = 1;

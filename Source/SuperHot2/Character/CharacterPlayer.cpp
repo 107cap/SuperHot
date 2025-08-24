@@ -1,4 +1,4 @@
-﻿// Fill out your copyright notice in the Description page of Project Settings.
+// Fill out your copyright notice in the Description page of Project Settings.
 
 
 #include "Character/CharacterPlayer.h"
@@ -26,13 +26,13 @@ void ACharacterPlayer::BeginPlay()
 
 	if (APlayerController* PC = Cast<APlayerController>(GetController()))
 	{
-		if (ULocalPlayer* LocalPlayer = PC->GetLocalPlayer())
+		if (ULocalPlayer* LocalPlayer = PC->GetLocalPlayer()) // local player : 로컬 플레이어 (온라인 멀티플레이어에서 원격 플레이어와 구분)
 		{
-			if (UEnhancedInputLocalPlayerSubsystem* Subsystem = LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>())
+			if (UEnhancedInputLocalPlayerSubsystem* Subsystem = LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>()) // 새로운 입력 시스템 가져오기
 			{
 				if (DefaultMappingContext)
 				{
-					Subsystem->AddMappingContext(DefaultMappingContext, 0);
+					Subsystem->AddMappingContext(DefaultMappingContext, 0); // mapping
 				}
 			}
 		}

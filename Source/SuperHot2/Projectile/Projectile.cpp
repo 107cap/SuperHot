@@ -1,4 +1,4 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+ï»¿// Fill out your copyright notice in the Description page of Project Settings.
 
 
 #include "Projectile/Projectile.h"
@@ -9,29 +9,29 @@ AProjectile::AProjectile()
 {
     if (!RootComponent)
     {
-        RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("ProjectileSceneComponent")); // ÀÎÀÚ´Â ³»ºÎ ÀÌ¸§
+        RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("ProjectileSceneComponent")); // ì¸ìëŠ” ë‚´ë¶€ ì´ë¦„
     }
 
     if (!CollisionComponent)
     {
-        // ½ºÇÇ¾î¸¦ ´Ü¼ø Äİ¸®Àü Ç¥ÇöÀ¸·Î »ç¿ëÇÕ´Ï´Ù.
+        // ìŠ¤í”¼ì–´ë¥¼ ë‹¨ìˆœ ì½œë¦¬ì „ í‘œí˜„ìœ¼ë¡œ ì‚¬ìš©í•©ë‹ˆë‹¤.
         CollisionComponent = CreateDefaultSubobject<USphereComponent>(TEXT("SphereComponent"));
-        // ½ºÇÇ¾îÀÇ Äİ¸®Àü ¹İ°æÀ» ¼³Á¤ÇÕ´Ï´Ù.
+        // ìŠ¤í”¼ì–´ì˜ ì½œë¦¬ì „ ë°˜ê²½ì„ ì„¤ì •í•©ë‹ˆë‹¤.
         CollisionComponent->InitSphereRadius(15.0f);
-        // ·çÆ® ÄÄÆ÷³ÍÆ®°¡ Äİ¸®Àü ÄÄÆ÷³ÍÆ®°¡ µÇµµ·Ï ¼³Á¤ÇÕ´Ï´Ù.
+        // ë£¨íŠ¸ ì»´í¬ë„ŒíŠ¸ê°€ ì½œë¦¬ì „ ì»´í¬ë„ŒíŠ¸ê°€ ë˜ë„ë¡ ì„¤ì •í•©ë‹ˆë‹¤.
         RootComponent = CollisionComponent;
     }
 
     if (!ProjectileMovementComponent)
     {
-        // ÀÌ ÄÄÆ÷³ÍÆ®¸¦ »ç¿ëÇÏ¿© ÀÌ ¹ß»çÃ¼ÀÇ ÀÌµ¿À» ÁÖµµÇÕ´Ï´Ù.
+        // ì´ ì»´í¬ë„ŒíŠ¸ë¥¼ ì‚¬ìš©í•˜ì—¬ ì´ ë°œì‚¬ì²´ì˜ ì´ë™ì„ ì£¼ë„í•©ë‹ˆë‹¤.
         ProjectileMovementComponent = CreateDefaultSubobject<UProjectileMovementComponent>(TEXT("ProjectileMovementComponent"));
         ProjectileMovementComponent->SetUpdatedComponent(CollisionComponent);
         ProjectileMovementComponent->InitialSpeed = 3000.0f;
         ProjectileMovementComponent->MaxSpeed = 3000.0f;
-        ProjectileMovementComponent->bRotationFollowsVelocity = true;
-        ProjectileMovementComponent->bShouldBounce = true;
-        ProjectileMovementComponent->Bounciness = 0.0f;
+        ProjectileMovementComponent->bRotationFollowsVelocity = true; // ê°€ì†ë„ ë”°ë¼ íšŒì „
+        ProjectileMovementComponent->bShouldBounce = false;
+        ProjectileMovementComponent->Bounciness = 0.0f; 
         ProjectileMovementComponent->ProjectileGravityScale = 0.0f;
 
     }
@@ -60,8 +60,8 @@ void AProjectile::SetProjectileStat(UProjectileData* Stat)
 {
     ProjectileMovementComponent->InitialSpeed = Stat->InitialSpeed;
     ProjectileMovementComponent->MaxSpeed = Stat->MaxSpeed;
-    // .GetSafeNormal() -> ÀÌµ¿ º¤ÅÍ ¹æÇâ(normalize), 
-    ProjectileMovementComponent->Velocity = ProjectileMovementComponent->Velocity.GetSafeNormal() * Stat->InitialSpeed; // ½ÇÁ¦ ÀÌµ¿¼Óµµ º¯°æ
+    // .GetSafeNormal() -> ì´ë™ ë²¡í„° ë°©í–¥(normalize), 
+    ProjectileMovementComponent->Velocity = ProjectileMovementComponent->Velocity.GetSafeNormal() * Stat->InitialSpeed; // ì‹¤ì œ ì´ë™ì†ë„ ë³€ê²½
 
     ProjectileMovementComponent->ProjectileGravityScale = Stat->GravityScale;
     ProjectileMovementComponent->Bounciness = Stat->Bounciness;

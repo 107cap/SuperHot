@@ -76,7 +76,7 @@ AProjectile* AWeaponBase::SpawnProjectile()
     FActorSpawnParameters SpawnParams;
     SpawnParams.Owner = this;
     SpawnParams.Instigator = GetInstigator();
-    SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::DontSpawnIfColliding;
+    SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
     // 발사체 스폰
     AProjectile* SpawnedProjectile = World->SpawnActor<AProjectile>(
@@ -85,6 +85,7 @@ AProjectile* AWeaponBase::SpawnProjectile()
         SpawnRotation,
         SpawnParams
     );
+
 
     return SpawnedProjectile;
 }
