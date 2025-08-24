@@ -1,0 +1,80 @@
+﻿// Fill out your copyright notice in the Description page of Project Settings.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "Projectile/ProjectileData.h"
+#include "WeaponBase.generated.h"
+
+UENUM()
+enum class EWeaponType : uint8
+{
+	None,
+	Pistol,
+	ShotGun,
+	Rifle,
+};
+
+UCLASS()
+class SUPERHOT2_API AWeaponBase : public AActor
+{
+	GENERATED_BODY()
+	
+public:	
+	AWeaponBase();
+
+	virtual void Fire();
+	
+protected:	
+	virtual void BeginPlay() override;
+
+	// Stat
+	UPROPERTY(Transient, VisibleInstanceOnly, Category = Stat)
+	int32 CurrentAmmo;
+
+	UPROPERTY(Transient, VisibleInstanceOnly, Category = Stat)
+	int32 MaxAmmo;
+
+	UPROPERTY(VisibleAnywhere, Category = Stat, Meta = (AllowPrivateAccess = "true"))
+	float Damage;
+
+
+protected:
+	
+	// 루트 컴포넌트 (다른 컴포넌트들의 부모)
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	USceneComponent* RootSceneComponent;
+
+	//SkeletalMesh
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", Meta = (AllowPrivateAccess = "true")) // meta = private여도 에디터, 블루프린트에서 접근o(리플렉션)
+	USkeletalMeshComponent* WeaponMesh; // 컴포넌트
+
+	// Weapon
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon Info")
+	EWeaponType WeaponType;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon Info")
+	USkeletalMesh* DefaultWeaponMesh; // 실제 쓰는 sm
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon Info", Meta = (AllowPrivateAccess = "true"))
+	UProjectileData* ProjectileData;
+
+	// Projectile Class - 스폰할 발사체 클래스
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon Info", Meta = (AllowPrivateAccess = "true"))
+	TSubclassOf<class AProjectile> ProjectileClass; // 사용할 projectile
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	uint8 canShooting = 1;
+
+	virtual AProjectile* SpawnProjectile();
+	 
+public:
+	// getter 함수들
+	FORCEINLINE EWeaponType GetWeaponType() const { return WeaponType; }
+	FORCEINLINE int32 GetCurrentAmmo() const { return CurrentAmmo; }
+	FORCEINLINE int32 GetMaxAmmo() const { return MaxAmmo; }
+	FORCEINLINE float GetDamage() const { return Damage; }
+	FORCEINLINE USkeletalMeshComponent* GetWeaponMesh() const { return WeaponMesh; }
+	FORCEINLINE UProjectileData* GetProjectileData() const { return ProjectileData; }
+};

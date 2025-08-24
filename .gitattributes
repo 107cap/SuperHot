@@ -1,0 +1,3 @@
+*.cpp text eol=crlf working-tree-encoding=UTF-8
+*.h text eol=crlf working-tree-encoding=UTF-8
+*.hpp text eol=crlf working-tree-encoding=UTF-8
