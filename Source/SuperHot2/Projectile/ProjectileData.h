@@ -32,4 +32,7 @@ public:
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly)
     float Bounciness;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly)
+    float FireRate;
 };

@@ -1,15 +1,13 @@
-﻿// Fill out your copyright notice in the Description page of Project Settings.
+// Fill out your copyright notice in the Description page of Project Settings.
 
 
 #include "Pistol.h"
-#include "Projectile/Projectile.h"
 
 APistol::APistol() : AWeaponBase()
 {
     WeaponType = EWeaponType::Pistol;
 	MaxAmmo = 8;
 	CurrentAmmo = MaxAmmo;
-	Damage = 100.0f;
     ProjectileClass = AProjectile::StaticClass();
 
     static ConstructorHelpers::FObjectFinder<USkeletalMesh> PistolMesh(
@@ -26,5 +24,7 @@ APistol::APistol() : AWeaponBase()
         ProjectileData = ProjectileDataAsset.Object;
     }
 
-    
+    Damage = ProjectileData->Damage;
+    FireRate = ProjectileData->FireRate;
+    FireDelay = 60.0f / FireRate;
 }

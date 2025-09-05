@@ -1,8 +1,8 @@
-﻿// Fill out your copyright notice in the Description page of Project Settings.
+// Fill out your copyright notice in the Description page of Project Settings.
 
 
 #include "Weapon/WeaponBase.h"
-#include "Projectile/Projectile.h"
+#include "Character/CharacterBase.h"
 
 // Sets default values
 AWeaponBase::AWeaponBase()
@@ -17,7 +17,10 @@ AWeaponBase::AWeaponBase()
 
     CurrentAmmo = 0;
     MaxAmmo = 0;
-    Damage = 50.0f;
+    Damage = 0;
+    FireRate = 300.0f;
+    FireDelay = 60.0f / FireRate; // RPM을 초 단위로 변환
+    bcanShooting = true; // 시작할 때는 발사 가능
 }
 
 void AWeaponBase::BeginPlay()
@@ -27,6 +30,11 @@ void AWeaponBase::BeginPlay()
     if (DefaultWeaponMesh)
     {
         WeaponMesh->SetSkeletalMesh(DefaultWeaponMesh);
+    }
+
+    if (FireRate > 0.0f)
+    {
+        FireDelay = 60.0f / FireRate; // RPM을 초 단위 간격으로 변환
     }
 }
 
@@ -43,56 +51,92 @@ AProjectile* AWeaponBase::SpawnProjectile()
         return nullptr;
     }
 
-    // MuzzleFlash 소켓/본 위치 가져오기
-    FVector SpawnLocation;
-    FRotator SpawnRotation;
-
-    // 먼저 소켓이 있는지 확인
-    if (WeaponMesh->DoesSocketExist(TEXT("MuzzleFlash")))
+    ACharacterBase* CharacterBase = Cast<ACharacterBase>(GetOwner());
+    if (CharacterBase->CharacterType == ECharacterType::Player)
     {
-        SpawnLocation = WeaponMesh->GetSocketLocation(TEXT("MuzzleFlash"));
-        SpawnRotation = WeaponMesh->GetSocketRotation(TEXT("MuzzleFlash"));
+        FVector CameraLocation;
+        FRotator CameraRotation;
+
+        // 카메라 위치, 회전 가져오기
+        CharacterBase->GetActorEyesViewPoint(CameraLocation, CameraRotation);
+        // MuzzleOffset이 카메라 살짝 앞에서 발사체를 스폰하도록 설정합니다.
+        MuzzleOffset.Set(100.0f, 0.0f, 0.0f);
+
+        // MuzzleOffset을 카메라 스페이스에서 월드 스페이스로 변환합니다.
+        FVector ForwardVector = CameraRotation.Vector();
+        FVector MuzzleLocation = CameraLocation + (ForwardVector * 100.0f);
+
+        // 조준이 살짝 위를 향하도록 왜곡합니다.
+        FRotator MuzzleRotation = CameraRotation;
+
+        FActorSpawnParameters SpawnParams;
+        SpawnParams.Owner = this; 
+        SpawnParams.Instigator = GetOwner()->GetInstigator(); // GetOwner() = 캐릭터
+        SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+        // 발사체 스폰
+        AProjectile* SpawnedProjectile = World->SpawnActor<AProjectile>(
+            ProjectileClass,
+            MuzzleLocation,
+            MuzzleRotation,
+            SpawnParams
+        );
+
+        return SpawnedProjectile;
     }
-    // 소켓이 없으면 본을 찾아보기
+
     else
     {
-        int32 BoneIndex = WeaponMesh->GetBoneIndex(TEXT("MuzzleFlash"));
-        if (BoneIndex != INDEX_NONE)
+        // MuzzleFlash 소켓/본 위치 가져오기
+        FVector SpawnLocation;
+        FRotator SpawnRotation;
+
+        // 먼저 소켓이 있는지 확인
+        if (WeaponMesh->DoesSocketExist(TEXT("MuzzleFlash")))
         {
-            FTransform BoneTransform = WeaponMesh->GetBoneTransform(BoneIndex);
-            SpawnLocation = BoneTransform.GetLocation();
-            SpawnRotation = BoneTransform.GetRotation().Rotator();
+            SpawnLocation = WeaponMesh->GetSocketLocation(TEXT("MuzzleFlash"));
+            SpawnRotation = WeaponMesh->GetSocketRotation(TEXT("MuzzleFlash"));
         }
+        // 소켓이 없으면 본을 찾아보기
         else
         {
-            // MuzzleFlash 소켓/본이 없다면 메시의 앞쪽 사용
-            UE_LOG(LogTemp, Warning, TEXT("MuzzleFlash socket/bone not found on %s. Using mesh forward location."), *GetName());
-            SpawnLocation = WeaponMesh->GetComponentLocation() + WeaponMesh->GetForwardVector() * 50.0f;
-            SpawnRotation = WeaponMesh->GetComponentRotation();
+            int32 BoneIndex = WeaponMesh->GetBoneIndex(TEXT("MuzzleFlash"));
+            if (BoneIndex != INDEX_NONE)
+            {
+                FTransform BoneTransform = WeaponMesh->GetBoneTransform(BoneIndex);
+                SpawnLocation = BoneTransform.GetLocation();
+                SpawnRotation = BoneTransform.GetRotation().Rotator();
+            }
+            else
+            {
+                // MuzzleFlash 소켓/본이 없다면 메시의 앞쪽 사용
+                UE_LOG(LogTemp, Warning, TEXT("MuzzleFlash socket/bone not found on %s. Using mesh forward location."), *GetName());
+                SpawnLocation = WeaponMesh->GetComponentLocation() + WeaponMesh->GetForwardVector() * 50.0f;
+                SpawnRotation = WeaponMesh->GetComponentRotation();
+            }
         }
+
+        // 스폰 파라미터 설정
+        FActorSpawnParameters SpawnParams;
+        SpawnParams.Owner = this;
+        SpawnParams.Instigator = GetOwner()->GetInstigator();
+        SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+        // 발사체 스폰
+        AProjectile* SpawnedProjectile = World->SpawnActor<AProjectile>(
+            ProjectileClass,
+            SpawnLocation,
+            SpawnRotation,
+            SpawnParams
+        );
+
+        return SpawnedProjectile;
     }
-
-    // 스폰 파라미터 설정
-    FActorSpawnParameters SpawnParams;
-    SpawnParams.Owner = this;
-    SpawnParams.Instigator = GetInstigator();
-    SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-
-    // 발사체 스폰
-    AProjectile* SpawnedProjectile = World->SpawnActor<AProjectile>(
-        ProjectileClass,
-        SpawnLocation,
-        SpawnRotation,
-        SpawnParams
-    );
-
-
-    return SpawnedProjectile;
 }
 
 void AWeaponBase::Fire()
 {
-    if (!canShooting || CurrentAmmo <= 0 || !ProjectileClass)
+    if (!bcanShooting || CurrentAmmo <= 0 || !ProjectileClass)
     {
         return;
     }
@@ -109,9 +153,33 @@ void AWeaponBase::Fire()
     // 탄약 소모
     CurrentAmmo--;
     
+    bcanShooting = false;
+
+    // FireDelay 시간 후에 OnFireCooldownComplete 함수 호출
+    if (UWorld* World = GetWorld())
+    {
+        World->GetTimerManager().SetTimer(
+            FireCooldownTimerHandle,
+            this,
+            &AWeaponBase::OnFireCooldownComplete,
+            FireDelay,
+            false // 한 번만 실행
+        );
+    }
+
 
 }
 
+void AWeaponBase::OnFireCooldownComplete()
+{
+    bcanShooting = true;
+
+    // 타이머 핸들 클리어 (선택사항)
+    if (UWorld* World = GetWorld())
+    {
+        World->GetTimerManager().ClearTimer(FireCooldownTimerHandle);
+    }
+}
 
 
 

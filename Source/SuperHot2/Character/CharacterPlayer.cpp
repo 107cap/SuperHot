@@ -9,6 +9,8 @@
 
 ACharacterPlayer::ACharacterPlayer() : ACharacterBase()
 {
+	CharacterType = ECharacterType::Player;
+
 	static ConstructorHelpers::FObjectFinder<UInputAction> InputActionFireRef(TEXT("/Script/EnhancedInput.InputAction'/Game/Input/Actions/IA_Fire.IA_Fire'"));
 	if (nullptr != InputActionFireRef.Object)
 	{
@@ -38,17 +40,25 @@ ACharacterPlayer::ACharacterPlayer() : ACharacterBase()
 	// yaw : z축
 	// roll : x축 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
-	CameraBoom->SetupAttachment(RootComponent);
-	CameraBoom->bUsePawnControlRotation = true; // pawn회전따라 같이 회전
-	CameraBoom->TargetArmLength = 0.f; // 카메라와 플레이어 사이 거리
-	CameraBoom->bInheritPitch = true; // 캐릭터의 pitch 받음
-	CameraBoom->bInheritYaw = true; // yaw 받음
-	CameraBoom->bInheritRoll = false; // roll 받지않음
+	CameraBoom->SetupAttachment(GetMesh(), TEXT("CameraSocket")); // 메쉬의 CameraSocket에 붙임
+	CameraBoom->bUsePawnControlRotation = true;
+	CameraBoom->TargetArmLength = 0.f; // 1인칭이므로 0
+	CameraBoom->bInheritPitch = true;
+	CameraBoom->bInheritYaw = true;
+	CameraBoom->bInheritRoll = false;
 	CameraBoom->bDoCollisionTest = false;
 
+	// 카메라를 SpringArm에 붙이기
 	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
-	FollowCamera->SetupAttachment(GetMesh(),TEXT("CameraSocket"));
-	FollowCamera->FieldOfView = 110.f; // 시야각
+	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
+	FollowCamera->FieldOfView = 90.f;
+
+	// 캐릭터 회전 설정
+	bUseControllerRotationPitch = true;
+	bUseControllerRotationYaw = true;
+	bUseControllerRotationRoll = false;
+
+
 }
 
 void ACharacterPlayer::BeginPlay()
@@ -85,7 +95,7 @@ void ACharacterPlayer::Look(const FInputActionValue& Value)
 	FVector2D LookAxisVector = Value.Get<FVector2D>();
 
 	AddControllerYawInput(LookAxisVector.X);
-	AddControllerPitchInput(LookAxisVector.Y);
+	AddControllerPitchInput(-LookAxisVector.Y);
 }
 
 

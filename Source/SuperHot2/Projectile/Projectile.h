@@ -21,7 +21,7 @@ protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 
-	// ½ºÇÇ¾î Äİ¸®Àü ÄÄÆ÷³ÍÆ®
+	// ìŠ¤í”¼ì–´ ì½œë¦¬ì „ ì»´í¬ë„ŒíŠ¸
 	UPROPERTY(VisibleDefaultsOnly, Category = Projectile)
 	USphereComponent* CollisionComponent;
 
@@ -39,4 +39,6 @@ protected:
 	UStaticMeshComponent* ProjectileMeshComponent;
 public:
 	void SetProjectileStat(class UProjectileData* Stat);
+
+	FORCEINLINE UProjectileMovementComponent* GetProjectileMovementComponent() const { return ProjectileMovementComponent;}
 };

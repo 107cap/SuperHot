@@ -2,12 +2,12 @@
 
 
 #include "Character/CharacterBase.h"
-#include "Weapon/Pistol.h"
+#include "Weapon/Rifle.h"
 
 // Sets default values
 ACharacterBase::ACharacterBase()
 {
-	DefaultWeaponClass = APistol::StaticClass();
+	DefaultWeaponClass = ARifle::StaticClass();
 	// 이렇게 초기화하거나 블루프린트 경로로 _C 접미사를 붙여 경로로 가져올 수도 있음, ConstructorHelpers도 사용해서 초기화 가능
 }
 
@@ -76,7 +76,8 @@ void ACharacterBase::EquipWeapon(AWeaponBase* NewWeapon)
 void ACharacterBase::Fired()
 {
 	UE_LOG(LogTemp, Log, TEXT("Character Fire"));
-	Weapon->Fire();
+	if (Weapon != nullptr)
+		Weapon->Fire();
 }
 
 FVector ACharacterBase::GetFireDirection()
