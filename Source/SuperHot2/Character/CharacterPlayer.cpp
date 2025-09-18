@@ -1,11 +1,14 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
-
 #include "Character/CharacterPlayer.h"
 #include "EnhancedInputComponent.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "EnhancedInputSubsystems.h"
+#include "Weapon/WeaponBase.h"
+#include "Engine/World.h"
+#include "Engine/Engine.h"
+#include "DrawDebugHelpers.h"
 
 ACharacterPlayer::ACharacterPlayer() : ACharacterBase()
 {
@@ -23,12 +26,18 @@ ACharacterPlayer::ACharacterPlayer() : ACharacterBase()
 		LookAction = InputActionLookRef.Object;
 	}
 
+	// Pickup Action 로드
+	static ConstructorHelpers::FObjectFinder<UInputAction> InputActionPickupRef(TEXT("/Script/EnhancedInput.InputAction'/Game/Input/Actions/IA_Pickup.IA_Pickup'"));
+	if (nullptr != InputActionPickupRef.Object)
+	{
+		PickupAction = InputActionPickupRef.Object;
+	}
+
 	static ConstructorHelpers::FObjectFinder<USkeletalMesh> CharacterMeshRef(TEXT("/Script/Engine.SkeletalMesh'/Game/Character/Ch36_nonPBR.Ch36_nonPBR'"));
 	if (CharacterMeshRef.Object)
 	{
 		GetMesh()->SetSkeletalMesh(CharacterMeshRef.Object);
 	}
-
 
 	// 언리얼은 왼손 좌표계
 	// x축 앞쪽
@@ -57,8 +66,6 @@ ACharacterPlayer::ACharacterPlayer() : ACharacterBase()
 	bUseControllerRotationPitch = true;
 	bUseControllerRotationYaw = true;
 	bUseControllerRotationRoll = false;
-
-
 }
 
 void ACharacterPlayer::BeginPlay()
@@ -88,6 +95,9 @@ void ACharacterPlayer::SetupPlayerInputComponent(class UInputComponent* PlayerIn
 
 	EnhancedInputComponent->BindAction(FireAction, ETriggerEvent::Triggered, this, &ACharacterPlayer::Fired);
 	EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &ACharacterPlayer::Look);
+
+	// Pickup Action 바인딩
+	EnhancedInputComponent->BindAction(PickupAction, ETriggerEvent::Triggered, this, &ACharacterPlayer::PickupWeapon);
 }
 
 void ACharacterPlayer::Look(const FInputActionValue& Value)
@@ -98,9 +108,90 @@ void ACharacterPlayer::Look(const FInputActionValue& Value)
 	AddControllerPitchInput(-LookAxisVector.Y);
 }
 
+void ACharacterPlayer::PickupWeapon()
+{
+	AWeaponBase* WeaponToPickup = GetWeaponInSight();
 
+	if (WeaponToPickup)
+	{
+		// 현재 무기가 있다면 드롭
+		if (Weapon)
+		{
+			// 무기를 월드에 드롭
+			Weapon->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 
+			// 무기를 플레이어 앞에 떨어뜨리기
+			FVector DropLocation = GetActorLocation() + GetActorForwardVector() * 100.0f;
+			Weapon->SetActorLocation(DropLocation);
 
+			// 드롭 함수 호출 (물리 시뮬레이션 활성화 등)
+			Weapon->DropWeapon();
+		}
 
+		// 새 무기의 픽업 함수 호출 (물리 시뮬레이션 비활성화 등)
+		WeaponToPickup->PickupWeapon();
 
+		// 새 무기 장착
+		EquipWeapon(WeaponToPickup);
 
+		UE_LOG(LogTemp, Log, TEXT("Picked up weapon: %s"), *WeaponToPickup->GetClass()->GetName());
+	}
+	else
+	{
+		UE_LOG(LogTemp, Log, TEXT("No weapon found in pickup range"));
+	}
+}
+
+AWeaponBase* ACharacterPlayer::GetWeaponInSight()
+{
+	if (!FollowCamera)
+	{
+		return nullptr;
+	}
+
+	// 카메라 위치와 방향 가져오기
+	FVector CameraLocation = FollowCamera->GetComponentLocation();
+	FVector CameraForward = FollowCamera->GetForwardVector();
+	FVector TraceEnd = CameraLocation + (CameraForward * PickupRange);
+
+	// 레이캐스트 설정
+	FHitResult HitResult;
+	FCollisionQueryParams QueryParams;
+	QueryParams.AddIgnoredActor(this); // 자기 자신은 무시
+
+	// 레이캐스트 실행
+	bool bHit = GetWorld()->LineTraceSingleByChannel(
+		HitResult,
+		CameraLocation,
+		TraceEnd,
+		ECC_WorldStatic, // 또는 ECC_Pawn, 무기의 콜리전 채널에 따라
+		QueryParams
+	);
+
+	// 디버그 라인 그리기 (개발 중에 시각적 확인용)
+#if WITH_EDITOR
+	DrawDebugLine(GetWorld(), CameraLocation, TraceEnd, bHit ? FColor::Green : FColor::Red, false, 1.0f);
+#endif
+
+	if (bHit)
+	{
+		// Hit된 액터가 무기인지 확인
+		AWeaponBase* HitWeapon = Cast<AWeaponBase>(HitResult.GetActor());
+
+		if (HitWeapon)
+		{
+			// 무기가 이미 다른 캐릭터가 소유하고 있는지 확인
+			if (HitWeapon->GetOwner() == nullptr)
+			{
+				UE_LOG(LogTemp, Log, TEXT("Found weapon in sight: %s"), *HitWeapon->GetClass()->GetName());
+				return HitWeapon;
+			}
+			else
+			{
+				UE_LOG(LogTemp, Log, TEXT("Weapon is already owned by another character"));
+			}
+		}
+	}
+
+	return nullptr;
+}

@@ -181,5 +181,30 @@ void AWeaponBase::OnFireCooldownComplete()
     }
 }
 
+void AWeaponBase::DropWeapon()
+{
+    // 물리 시뮬레이션 활성화
+    if (WeaponMesh)
+    {
+        WeaponMesh->SetSimulatePhysics(true);
+        WeaponMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+        WeaponMesh->SetCollisionObjectType(ECollisionChannel::ECC_WorldStatic);
+        WeaponMesh->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Block);
+    }
+
+    // 소유권 해제
+    SetOwner(nullptr);
+}
+
+void AWeaponBase::PickupWeapon()
+{
+    // 물리 시뮬레이션 비활성화
+    if (WeaponMesh)
+    {
+        WeaponMesh->SetSimulatePhysics(false);
+        WeaponMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    }
+}
+
 
 
