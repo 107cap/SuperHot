@@ -189,7 +189,19 @@ void AWeaponBase::DropWeapon()
         WeaponMesh->SetSimulatePhysics(true);
         WeaponMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
         WeaponMesh->SetCollisionObjectType(ECollisionChannel::ECC_WorldStatic);
-        WeaponMesh->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Block);
+
+        // 블루프린트의 기본 콜리전 설정을 유지하도록 수정
+        // 모든 채널을 Block으로 설정하지 말고, 필요한 것만 설정
+        WeaponMesh->SetCollisionResponseToChannel(ECollisionChannel::ECC_WorldStatic, ECollisionResponse::ECR_Block);
+        WeaponMesh->SetCollisionResponseToChannel(ECollisionChannel::ECC_WorldDynamic, ECollisionResponse::ECR_Block);
+        WeaponMesh->SetCollisionResponseToChannel(ECollisionChannel::ECC_Visibility, ECollisionResponse::ECR_Block);
+        WeaponMesh->SetCollisionResponseToChannel(ECollisionChannel::ECC_Camera, ECollisionResponse::ECR_Block);
+        WeaponMesh->SetCollisionResponseToChannel(ECollisionChannel::ECC_PhysicsBody, ECollisionResponse::ECR_Block);
+        WeaponMesh->SetCollisionResponseToChannel(ECollisionChannel::ECC_Vehicle, ECollisionResponse::ECR_Block);
+        WeaponMesh->SetCollisionResponseToChannel(ECollisionChannel::ECC_Destructible, ECollisionResponse::ECR_Block);
+
+        // Pawn은 명시적으로 Ignore로 설정
+        WeaponMesh->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn, ECollisionResponse::ECR_Ignore);
     }
 
     // 소유권 해제
@@ -205,6 +217,3 @@ void AWeaponBase::PickupWeapon()
         WeaponMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     }
 }
-
-
-
