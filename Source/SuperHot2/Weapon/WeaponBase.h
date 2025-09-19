@@ -95,4 +95,14 @@ public:
 	FORCEINLINE float GetDamage() const { return Damage; }
 	FORCEINLINE USkeletalMeshComponent* GetWeaponMesh() const { return WeaponMesh; }
 	FORCEINLINE UProjectileData* GetProjectileData() const { return ProjectileData; }
+
+//무기 줍기
+public:
+	// 무기를 드롭할 때 호출
+	UFUNCTION(BlueprintCallable)
+	void DropWeapon();
+
+	// 무기를 픽업할 때 호출
+	UFUNCTION(BlueprintCallable)
+	void PickupWeapon();
 };
