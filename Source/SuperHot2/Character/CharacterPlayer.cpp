@@ -128,6 +128,7 @@ void ACharacterPlayer::PickupWeapon()
 			Weapon->DropWeapon();
 		}
 
+		WeaponToPickup->Owner = this;
 		// 새 무기의 픽업 함수 호출 (물리 시뮬레이션 비활성화 등)
 		WeaponToPickup->PickupWeapon();
 
