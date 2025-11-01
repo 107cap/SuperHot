@@ -9,10 +9,12 @@
 #include "Engine/World.h"
 #include "Engine/Engine.h"
 #include "DrawDebugHelpers.h"
+#include "Weapon/Rifle.h"
 
 ACharacterPlayer::ACharacterPlayer() : ACharacterBase()
 {
 	CharacterType = ECharacterType::Player;
+	DefaultWeaponClass = ARifle::StaticClass();
 
 	static ConstructorHelpers::FObjectFinder<UInputAction> InputActionFireRef(TEXT("/Script/EnhancedInput.InputAction'/Game/Input/Actions/IA_Fire.IA_Fire'"));
 	if (nullptr != InputActionFireRef.Object)
