@@ -35,6 +35,13 @@ ACharacterPlayer::ACharacterPlayer() : ACharacterBase()
 		PickupAction = InputActionPickupRef.Object;
 	}
 
+	// Throw Action 로드
+	static ConstructorHelpers::FObjectFinder<UInputAction> InputActionThrowRef(TEXT("/Script/EnhancedInput.InputAction'/Game/Input/Actions/IA_Throw.IA_Throw'"));
+	if (nullptr != InputActionThrowRef.Object)
+	{
+		ThrowAction = InputActionThrowRef.Object;
+	}
+
 	static ConstructorHelpers::FObjectFinder<USkeletalMesh> CharacterMeshRef(TEXT("/Script/Engine.SkeletalMesh'/Game/Character/Ch36_nonPBR.Ch36_nonPBR'"));
 	if (CharacterMeshRef.Object)
 	{
@@ -100,6 +107,9 @@ void ACharacterPlayer::SetupPlayerInputComponent(class UInputComponent* PlayerIn
 
 	// Pickup Action 바인딩
 	EnhancedInputComponent->BindAction(PickupAction, ETriggerEvent::Triggered, this, &ACharacterPlayer::PickupWeapon);
+
+	// Throw Action 바인딩
+	EnhancedInputComponent->BindAction(ThrowAction, ETriggerEvent::Triggered, this, &ACharacterPlayer::ThrowWeapon);
 }
 
 void ACharacterPlayer::Look(const FInputActionValue& Value)
@@ -130,7 +140,7 @@ void ACharacterPlayer::PickupWeapon()
 			Weapon->DropWeapon();
 		}
 
-		WeaponToPickup->Owner = this;
+		WeaponToPickup->SetOwner(this);
 		// 새 무기의 픽업 함수 호출 (물리 시뮬레이션 비활성화 등)
 		WeaponToPickup->PickupWeapon();
 
@@ -143,6 +153,48 @@ void ACharacterPlayer::PickupWeapon()
 	{
 		UE_LOG(LogTemp, Log, TEXT("No weapon found in pickup range"));
 	}
+}
+
+void ACharacterPlayer::ThrowWeapon()
+{
+	if (!Weapon)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("No weapon to throw!"));
+		return;
+	}
+
+	if (!FollowCamera)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("No camera component found!"));
+		return;
+	}
+
+	// 카메라 컴포넌트에서 직접 위치와 방향 가져오기 (더 정확한 조준)
+	FVector CameraLocation = FollowCamera->GetComponentLocation();
+	FVector CameraForward = FollowCamera->GetForwardVector();
+
+	// 무기를 카메라 앞쪽 중앙에서 시작 (화면 정중앙에서 던지기)
+	FVector ThrowStartLocation = CameraLocation + (CameraForward * ThrowStartDistance); // 카메라에서 설정된 거리만큼 앞
+
+	// 무기를 캐릭터에서 분리
+	Weapon->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+
+	// 무기를 던지기 시작 위치로 이동
+	Weapon->SetActorLocation(ThrowStartLocation);
+
+	// 무기의 회전도 카메라 방향으로 맞춤 (더 자연스러운 던지기)
+	Weapon->SetActorRotation(FollowCamera->GetComponentRotation());
+
+	// 던지기 함수 호출 전에 Instigator 설정 (데미지 추적용)
+	Weapon->SetInstigator(this);
+
+	// 무기 던지기 (카메라가 바라보는 정확한 방향으로)
+	Weapon->ThrowWeapon(CameraForward, ThrowForce);
+
+	UE_LOG(LogTemp, Log, TEXT("Weapon thrown from camera position: %s"), *Weapon->GetClass()->GetName());
+
+	// 플레이어의 무기 참조 제거
+	Weapon = nullptr;
 }
 
 AWeaponBase* ACharacterPlayer::GetWeaponInSight()
@@ -183,15 +235,15 @@ AWeaponBase* ACharacterPlayer::GetWeaponInSight()
 
 		if (HitWeapon)
 		{
-			// 무기가 이미 다른 캐릭터가 소유하고 있는지 확인
-			if (HitWeapon->GetOwner() == nullptr)
+			// 무기가 이미 다른 캐릭터가 소유하고 있는지 확인하고, 던져진 무기가 아닌지도 확인
+			if (HitWeapon->GetOwner() == nullptr && !HitWeapon->IsThrown())
 			{
 				UE_LOG(LogTemp, Log, TEXT("Found weapon in sight: %s"), *HitWeapon->GetClass()->GetName());
 				return HitWeapon;
 			}
 			else
 			{
-				UE_LOG(LogTemp, Log, TEXT("Weapon is already owned by another character"));
+				UE_LOG(LogTemp, Log, TEXT("Weapon is already owned by another character or is thrown"));
 			}
 		}
 	}
